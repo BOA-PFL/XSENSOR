@@ -14,7 +14,7 @@ import seaborn as sns
 import tkinter as tk
 from tkinter import messagebox
 from XSENSORFunctions import (readXSENSORFile, createTSmat, delimitTrial,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 save_on = 0
 # 0 = no data check, nothing is asked or recorded
@@ -195,11 +195,11 @@ for entry in entries:
         if len(tmpDat.RplantarMat) != 0:
             plotAvgStaticPressure(tmpDat.RplantarMat,tmpDat, fPath, tmpMove)
 
-        answer = messagebox.askyesno("Question","Is data clean?") # If entire rows of sensels are blank, its not clean!
+        answer = askDataCheck() # If entire rows of sensels are blank, its not clean!
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, entry, 'bad',
                                    Subject=tmpDat.subject, Config=tmpDat.config,

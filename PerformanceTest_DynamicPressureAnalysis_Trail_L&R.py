@@ -18,7 +18,7 @@ import scipy.signal as sig
 import scipy.interpolate
 import scipy
 from XSENSORFunctions import (readXSENSORFile, createTSmat, zeroInsoleForce, findGaitEvents,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 save_on = 0
 # 0 = no data check, nothing is asked or recorded
@@ -318,11 +318,11 @@ for fName in entries:
             
         plt.savefig(saveFolder + '/' + subName +' '+ ConfigTmp +' '+ str(trialTmp) + '.png')
 
-        answer = messagebox.askyesno("Question","Is data clean?")
+        answer = askDataCheck()
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                    Subject=subName, Config=ConfigTmp,

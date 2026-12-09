@@ -15,7 +15,7 @@ from tkinter import messagebox
 import scipy
 import scipy.signal as sig
 from XSENSORFunctions import (readXSENSORFile, createTSmat,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 
 ### set plot font size ###
@@ -513,12 +513,12 @@ for fName in entries:
             plt.ylabel('Right Insole Force (N)')
             plt.savefig(saveFolder + '/' + subName + '_' + ConfigTmp + '_' + trialTmp + '_Right.png')
 
-        answer = messagebox.askyesno("Question","Is data clean?")
+        answer = askDataCheck()
         
     plt.close('all')
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                    Subject=subName, Config=ConfigTmp,

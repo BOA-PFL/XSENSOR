@@ -16,7 +16,7 @@ import seaborn as sns
 import addcopyfighandler
 import tkinter as tk
 from tkinter import messagebox
-from XSENSORFunctions import loadProcessingDecisions, saveProcessingDecision
+from XSENSORFunctions import askDataCheck, loadProcessingDecisions, saveProcessingDecision
 
 save_on = 1
 # 0 = no data check, nothing is asked or recorded
@@ -212,12 +212,12 @@ for entry in entries:
         print('Previously accepted, not asking again: ' + entry)
     elif data_check >= 1:
         plot_helmet_avgs(avg)
-        answer = messagebox.askyesno("Question","Is data clean?")
+        answer = askDataCheck()
         plt.close()
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, entry, 'bad',
                                    Subject=TMPsubj, Config=TMPconfig,

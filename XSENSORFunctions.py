@@ -9,7 +9,6 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import os
-import shutil
 import seaborn as sns
 from dataclasses import dataclass
 import scipy.signal as sig
@@ -621,9 +620,15 @@ def EnsureTurnsAlternate(turndet1,turndet2,peaks1,peaks2):
 
 #______________________________________________________________________________
 # Processing-decision helpers.
-# Note: these two functions are kept byte-identical to the copies in
-# IMU_BOA/IMUFunctions.py. There is no shared package across the BOA-PFL
-# repos, so if you change one, change the other in the same commit.
+# Note: these three functions are kept byte-identical to the copies in the
+# other BOA-PFL repos:
+#     TreadmillCodeBOA/Python/TreadmillFunctions.py
+#     OvergroundLabCode/Python/OvergroundFunctions.py
+#     IMU_BOA/IMUFunctions.py
+# There is no shared package across these repos, so if you change one,
+# change the others in the same commit. Verified identical 2026-12-09:
+# loadProcessingDecisions 2544 chars, saveProcessingDecision 1831,
+# askDataCheck 2581.
 
 
 def loadProcessingDecisions(fPath, scriptName):
@@ -732,3 +737,99 @@ def saveProcessingDecision(fPath, scriptName, fName, decision, Subject='', Confi
     # Only write the header when the file is being created
     writeHeader = os.path.exists(decisionFile) == False
     row.to_csv(decisionFile, mode='a', header=writeHeader, index=False)
+
+
+def askDataCheck(question='Is data clean?', title='Data check'):
+    """
+    Ask whether a trial's data is clean, telling a real answer apart from an
+    interrupted one.
+
+    messagebox.askyesno cannot do this. It returns False both when the
+    reviewer presses No and when the dialog is destroyed without being
+    answered - restarting the kernel part way through a data check, for
+    instance - so an interruption was recorded as a rejection and the trial
+    stayed excluded on every later run. askyesnocancel is no help: it returns
+    False on destroy as well, not None (measured 2026-12-09).
+
+    So the dialog is built here rather than taken from messagebox. The result
+    is set only inside a button callback, which means anything else that ends
+    the dialog - the window's X, a kernel restart, the process dying - leaves
+    it unset, and the caller is told that nothing was decided.
+
+    Parameters
+    ----------
+    question : str
+        The question to put to the reviewer.
+        Ex: 'Is data clean?'
+    title : str
+        Title for the dialog window.
+        Ex: 'Data check'
+
+    Returns
+    -------
+    answer : bool or None
+        True if the reviewer accepted the trial, False if they rejected it,
+        None if the question was never answered. NEVER record a decision when
+        it is None. Tests of the form `answer == True` and `answer == False`
+        are both False for None, so an unanswered trial falls through to the
+        next run untouched.
+
+    """
+    # Imported here rather than at the top of the module: these function
+    # files are imported by scripts that may run without a display, and a
+    # missing tk should not stop them loading.
+    import tkinter as tk
+
+    # The answer lives in a container rather than a plain name so the button
+    # callbacks can set it. Its ABSENCE is the signal that nothing was
+    # decided, which is why nothing pre-seeds it with a default
+    holder = {}
+
+    root = tk.Tk()
+    root.title(title)
+    root.resizable(False, False)
+    root.attributes('-topmost', True)
+
+    def pressedYes():
+        """Yes: the reviewer accepts the trial."""
+        holder['answer'] = True
+        root.quit()
+
+    def pressedNo():
+        """No: the reviewer rejects the trial."""
+        holder['answer'] = False
+        root.quit()
+
+    # Closing the window is deliberately NOT an answer. This handler leaves
+    # holder alone, so the caller gets None and records nothing
+    root.protocol('WM_DELETE_WINDOW', root.quit)
+
+    prompt = tk.Label(root, text=question, padx=30, pady=20)
+    prompt.pack()
+
+    buttonRow = tk.Frame(root)
+    buttonRow.pack(pady=(0, 15))
+
+    yesButton = tk.Button(buttonRow, text='Yes', width=10, command=pressedYes)
+    yesButton.pack(side='left', padx=10)
+
+    noButton = tk.Button(buttonRow, text='No', width=10, command=pressedNo)
+    noButton.pack(side='left', padx=10)
+
+    root.lift()
+    root.mainloop()
+
+    # mainloop has returned, either from a button or because the window went
+    # away. quit only leaves the loop, so the window is destroyed here. It may
+    # already be gone, which is not an error worth stopping the run for
+    try:
+        root.destroy()
+    except Exception:
+        pass
+
+    answer = holder.get('answer', None)
+
+    if answer is None:
+        print('Data check was not answered - no decision recorded')
+
+    return answer

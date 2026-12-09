@@ -14,7 +14,7 @@ import seaborn as sns
 import tkinter as tk
 from tkinter import messagebox
 from XSENSORFunctions import (readXSENSORFile, delimitTrial, createTSmat, zeroInsoleForce,
-                              findGaitEvents, loadProcessingDecisions, saveProcessingDecision)
+                              findGaitEvents, askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 save_on = 1
 # 0 = no data check, nothing is asked or recorded
@@ -322,12 +322,12 @@ for fName in entries:
                 plt.plot(tmpDat.RForce, label = 'Right Foot Total Force')
                 for ii in range(len(RGS)):
                     plt.axvspan(RHS[RGS[ii]], RTO[RGS[ii]], color = 'lightgray', alpha = 0.5)
-            answer = messagebox.askyesno("Question","Is data clean?")
+            answer = askDataCheck()
 
         plt.close('all')
         # Record the decision straight away, inside the loop, so a run that
         # fails later keeps every decision made so far
-        if priorDecision == '' or data_check == 2:
+        if answer is not None and (priorDecision == '' or data_check == 2):
             if answer == False:
                 saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                        Subject=subName, Config=ConfigTmp,

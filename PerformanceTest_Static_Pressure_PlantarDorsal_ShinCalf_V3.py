@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import tkinter as tk
 from tkinter import messagebox
 from XSENSORFunctions import (readXSENSORFile, delimitTrial, createTSmat,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 save_on = 0
 # 0 = no data check, nothing is asked or recorded
@@ -393,7 +393,7 @@ for entry in parentList:
         if fb_found == 1:
             plotAvgStaticFBPressure(shin, calf, frontBackDat, fPath)
 
-        answer = messagebox.askyesno("Question","Is data clean?") # If entire rows of sensels are blank, its not clean!
+        answer = askDataCheck() # If entire rows of sensels are blank, its not clean!
         plt.close('all')
 
         if answer == False:
@@ -403,7 +403,7 @@ for entry in parentList:
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, entry, 'bad',
                                    Subject=subject, Config=config,

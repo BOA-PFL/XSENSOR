@@ -16,7 +16,7 @@ from scipy.fft import fft, fftfreq
 from scipy.integrate import cumulative_trapezoid as cumtrapz
 from scipy.integrate import trapezoid as trapz
 from XSENSORFunctions import (readXSENSORFile, createTSmat, delimitTrial,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 
 save_on = 0
@@ -252,11 +252,11 @@ for fName in entries:
             os.mkdir(saveFolder)    
         plt.savefig(saveFolder + '/' + subName + '_' + configTmp + '_' + trialTmp +'.png')
             
-        answer = messagebox.askyesno("Question","Is data clean?")
+        answer = askDataCheck()
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                    Subject=subName, Config=configTmp,

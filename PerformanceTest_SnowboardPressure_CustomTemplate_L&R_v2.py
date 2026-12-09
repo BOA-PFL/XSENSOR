@@ -11,7 +11,7 @@ import os
 import tkinter as tk
 from tkinter import messagebox
 from XSENSORFunctions import (readXSENSORFile, delimitTrial, createTSmat,
-                              EnsureTurnsAlternate, loadProcessingDecisions,
+                              EnsureTurnsAlternate, askDataCheck, loadProcessingDecisions,
                               saveProcessingDecision)
 import scipy.signal as sig
 
@@ -390,11 +390,11 @@ for fName in entries:
         
         
             
-        answer = messagebox.askyesno("Question","Is data clean?")
+        answer = askDataCheck()
     
     # Record the decision straight away, inside the loop, so a run that
     # fails later keeps every decision made so far
-    if priorDecision == '' or data_check == 2:
+    if answer is not None and (priorDecision == '' or data_check == 2):
         if answer == False:
             saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                    Subject=subName, Config=configTmp,

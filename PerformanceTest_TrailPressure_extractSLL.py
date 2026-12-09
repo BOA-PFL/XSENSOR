@@ -15,7 +15,7 @@ import tkinter as tk
 from tkinter import messagebox
 import scipy.signal as sig
 from XSENSORFunctions import (readXSENSORFile, delimitTrial, createTSmat,
-                              loadProcessingDecisions, saveProcessingDecision)
+                              askDataCheck, loadProcessingDecisions, saveProcessingDecision)
 
 save_on = 0
 # 0 = no data check, nothing is asked or recorded
@@ -363,7 +363,7 @@ for fName in entries:
                     stabArg = findStabilization(avgF,sdF,subBW)+land[ii]
                     plt.scatter(stabArg, 1000, marker = 'x', color = 'red')
                     
-                answer = messagebox.askyesno("Question","Is data clean?") 
+                answer = askDataCheck() 
                 saveFolder = fPath + 'SLLtDetections'
                 if os.path.exists(saveFolder) == False:
                   os.mkdir(saveFolder) 
@@ -392,7 +392,7 @@ for fName in entries:
                 plt.plot(land, land_ht, marker = 'o', linestyle = 'none')
                 plt.plot(range(len(avgFFPress)), avgFFPress)
                 plt.plot(fft_pk, fft_ht, marker = 'v', linestyle = 'none')
-                answer = messagebox.askyesno("Question","Is data clean?") 
+                answer = askDataCheck() 
                 plt.close('all')
 
             # Recorded after the retry above, not before it: that second look
@@ -400,7 +400,7 @@ for fName in entries:
             # the trial was actually processed as
             # Record the decision straight away, inside the loop, so a run that
             # fails later keeps every decision made so far
-            if priorDecision == '' or data_check == 2:
+            if answer is not None and (priorDecision == '' or data_check == 2):
                 if answer == False:
                     saveProcessingDecision(fPath, scriptName, fName, 'bad',
                                            Subject=subName, Config=ConfigTmp,
