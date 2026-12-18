@@ -10,12 +10,15 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import os
-import seaborn as sns
 from tkinter import messagebox
-from XSENSORFunctions import readXSENSORFile, delimitTrial, createTSmat, zeroInsoleForce, findGaitEvents
+from XSENSORFunctions import readXSENSORFile, delimitTrial, createTSmat, zeroInsoleForce, findGaitEvents, padsFromTS, exportPressureMaps
 
 save_on = 0
 data_check = 0
+
+# Sport: picks the pressure map colour scales. Ski, Snowboard, Nordic and
+# Cycling have their own; any other sport uses the footwear scales
+sport = 'WorkWear'
 
 # Read in files
 # only read .csv files for this work
@@ -36,90 +39,6 @@ plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
 plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
 plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
-###############################################################################
-# Function list specific for this code
-def plotAvgGaitPressure(plantarMat, inputDC, FilePath, HS, TO):
-    """
-    Plot the average pressure across all detections at early, mid and late stance 
-    Function dependencies: need to use createTSmat for the appropriate array
-    shape for the plantar and dorsal pressure
-
-    Parameters
-    ----------
-    plantarMat : numpy array
-        DESCRIPTION.
-    inputDC : dataclass
-        Created from the function "createTSmat"
-    FilePath : str
-        file path string
-    HS : numpy array
-        foot contact detections
-    TO : numpy array
-        foot off detections
-
-    Returns
-    -------
-    fig : matplotlib figure
-        Figure showing average dorsal and plantar pressure throughout stance
-
-    """
-    
-    # Make able to use both left and right
-    earlyPlantar = np.zeros([len(HS), 31, 9])
-    midPlantar = np.zeros([len(HS), 31, 9])
-    latePlantar = np.zeros([len(HS), 31, 9])
-    
-    earlyDorsal = np.zeros([len(HS), 18, 10])
-    midDorsal = np.zeros([len(HS), 18, 10])
-    lateDorsal = np.zeros([len(HS), 18, 10])
-    
-    for ii in range(len(HS)):
-        earlyPlantar[ii,:,:] = plantarMat[HS[ii],:,:]
-        midPlantar[ii,:,:] = plantarMat[HS[ii] + round((TO[ii]-HS[ii])/2),:,:]
-        latePlantar[ii,:,:] = plantarMat[TO[ii],:,:]
-        earlyDorsal[ii,:,:] = inputDC.dorsalMat[HS[ii],:,:]
-        midDorsal[ii,:,:] = inputDC.dorsalMat[HS[ii] + round((TO[ii]-HS[ii])/2),:,:]
-        lateDorsal[ii,:,:] = inputDC.dorsalMat[TO[ii],:,:]
-        
-    earlyPlantarAvg = np.mean(earlyPlantar, axis = 0)
-    midPlantarAvg = np.mean(midPlantar, axis = 0)
-    latePlantarAvg = np.mean(latePlantar, axis = 0)
-    earlyDorsalAvg = np.mean(earlyDorsal, axis = 0)
-    midDorsalAvg = np.mean(midDorsal, axis = 0)
-    lateDorsalAvg = np.mean(lateDorsal, axis = 0)
-    
-    fig, ((ax1, ax2), (ax3, ax4), (ax5, ax6)) = plt.subplots(3,2)
-    ax1 = sns.heatmap(earlyDorsalAvg, ax = ax1, cmap="mako", vmin = 0, vmax = np.max(earlyDorsalAvg))
-    ax1.set_title('Dorsal Pressure') 
-    ax1.set_ylabel('Initial Contact')
-        
-    ax2 = sns.heatmap(earlyPlantarAvg, ax = ax2, cmap="mako", vmin = 0, vmax = np.max(earlyPlantarAvg))
-    ax2.set_title('Plantar Pressure') 
-    
-    ax3 = sns.heatmap(midDorsalAvg, ax = ax3, cmap = 'mako', vmin = 0, vmax = np.max(midDorsalAvg))
-    ax3.set_ylabel('Midstance')
-    
-    ax4 = sns.heatmap(midPlantarAvg, ax = ax4, cmap = 'mako', vmin = 0, vmax = np.max(midPlantarAvg))
-    
-    ax5 = sns.heatmap(lateDorsalAvg, ax = ax5, cmap = 'mako', vmin = 0, vmax = np.max(latePlantarAvg))
-    ax5.set_ylabel('Toe off')
-    
-    ax6 = sns.heatmap(latePlantarAvg, ax = ax6, cmap = 'mako', vmin = 0, vmax = np.max(lateDorsalAvg))
-    
-    fig.set_size_inches(5, 10)
-    
-    plt.suptitle(inputDC.subject +' '+ inputDC. movement +' '+ inputDC.config)
-    plt.tight_layout()
-    plt.margins(0.1)
-    
-    saveFolder= FilePath + '2DPlots'
-    
-    if os.path.exists(saveFolder) == False:
-        os.mkdir(saveFolder)
-        
-    plt.savefig(saveFolder + '/' + inputDC.subject +' '+ inputDC. movement +' '+ inputDC.config + '.png')
-    return fig
-###############################################################################
 
 badFileList = []
 config = []
@@ -190,14 +109,17 @@ for fName in entries:
 
         answer = True # if data check is off. 
         if data_check == 1:
+            # Presentation pressure maps of every pad: shared colour scales,
+            # each pad averaged over its top 10% load frames
+            pads = padsFromTS(tmpDat)
+            mapName = tmpDat.subject +' '+ tmpDat.movement +' '+ tmpDat.config
+            exportPressureMaps(pads, sport, 'dynamic', fPath + '2DPlots', mapName + '.png', mapName)
             if len(tmpDat.RplantarMat) != 0:
-                plotAvgGaitPressure(tmpDat.RplantarMat,tmpDat,fPath,RHS,RTO)
                 plt.figure()
                 plt.plot(tmpDat.RForce, label = 'Right Foot Total Force')
                 for ii in range(len(RGS)):
                     plt.axvspan(RHS[RGS[ii]], RTO[RGS[ii]], color = 'lightgray', alpha = 0.5)
             elif len(tmpDat.LplantarMat) != 0:
-                plotAvgGaitPressure(tmpDat.LplantarMat,tmpDat,fPath,LHS,LTO)
                 plt.figure()
                 plt.plot(tmpDat.LForce, label = 'Left Foot Total Force')
                 for ii in range(len(LHS)):

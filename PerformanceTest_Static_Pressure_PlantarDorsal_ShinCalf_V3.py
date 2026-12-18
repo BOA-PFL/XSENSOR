@@ -23,13 +23,17 @@ import seaborn as sns
 from dataclasses import dataclass
 from tkinter import messagebox
 import scipy.signal as sig
-from XSENSORFunctions import readXSENSORFile, delimitTrial, createTSmat, zeroInsoleForce, findGaitEvents
+from XSENSORFunctions import readXSENSORFile, delimitTrial, createTSmat, zeroInsoleForce, findGaitEvents, padsFromTS, exportPressureMaps
 
 
 
 
 save_on = 0
 data_check = 0
+
+# Sport: picks the pressure map colour scales. Ski, Snowboard, Nordic and
+# Cycling have their own; any other sport uses the footwear scales
+sport = 'EndurancePerformance'
 
 
 # Read in files
@@ -152,53 +156,6 @@ def create_FB_Mat(inputName,FilePath):
     return(result)  
 
 
-def plotAvgStaticFDPressure(plantarMat, inputFD, FilePath):
-    """
-    Plot the average static plantar and dorsal pressure
-    Function dependencies: need to use createTSmat for the appropriate array
-    shape for the plantar and dorsal pressure
-
-    Parameters
-    ----------
-    plantarMat : numpy array
-        DESCRIPTION.
-    inputDC : dataclass
-        Created from the function "createTSmat"
-    FilePath : str
-        file path string
-
-    Returns
-    -------
-    fig : matplotlib figure
-        Figure showing average dorsal and plantar pressure during the static trial
-
-    """
-    
-    avgPlantar = np.mean(plantarMat, axis = 0)
-    avgDorsal = np.mean(inputFD.dorsalMat, axis = 0)
-
-
-
-    fig, ((ax1, ax2)) = plt.subplots(1,2)
-    ax1 = sns.heatmap(avgDorsal, ax = ax1, cmap="mako", vmin = 0, vmax = np.max(avgDorsal) * 2)
-    ax1.set(xticklabels=[])
-    ax1.set_title('Dorsal Pressure') 
-    ax2 = sns.heatmap(avgPlantar, ax = ax2, cmap="mako", vmin = 0, vmax = np.max(avgPlantar) * 2)
-    ax2.set(xticklabels=[])
-    ax2.set_title('Plantar Pressure')  
- 
-    
-    plt.suptitle(inputFD.config)
-    plt.tight_layout() 
-    
-    saveFolder= FilePath + '2DPlots'
-    
-    if os.path.exists(saveFolder) == False:
-        os.mkdir(saveFolder)
-        
-    plt.savefig(saveFolder + '/' + inputFD.subject + inputFD.config + '.png')
-    return fig
-
 def plotAvgStaticFBPressure( inputFB, FilePath):
     """
     Plot the average static plantar and dorsal pressure
@@ -245,7 +202,7 @@ def plotAvgStaticFBPressure( inputFB, FilePath):
     if os.path.exists(saveFolder) == False:
         os.mkdir(saveFolder)
         
-    plt.savefig(saveFolder + '/' + inputFB.subject + inputFB.config + '.png')
+    plt.savefig(saveFolder + '/' + inputFB.subject + inputFB.config + '_ShinCalf.png')
     return fig
 
 
@@ -372,12 +329,11 @@ for entry in parentList:
         
     answer = True
     if data_check == 1 and "FootDorsum" in entry:  
-        if  len(plantDorDat.LplantarMat) != 0:
-            plotAvgStaticFDPressure(plantDorDat.LplantarMat,plantDorDat, fPath) 
-       
-            
-        if  len(plantDorDat.RplantarMat) != 0:
-            plotAvgStaticFDPressure(plantDorDat.RplantarMat,plantDorDat,fPath)   
+        # Presentation pressure maps of the foot pads: shared colour scales,
+        # time-averaged
+        pads = padsFromTS(plantDorDat)
+        mapName = plantDorDat.subject +' '+ plantDorDat.config
+        exportPressureMaps(pads, sport, 'static', fPath + '2DPlots', plantDorDat.subject + plantDorDat.config + '_Foot.png', mapName)
 
     else:
         plotAvgStaticFBPressure( frontBackDat , fPath)

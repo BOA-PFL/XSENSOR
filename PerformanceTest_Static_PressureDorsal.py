@@ -10,12 +10,15 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import os
-import seaborn as sns
 from tkinter import messagebox
-from XSENSORFunctions import readXSENSORFile, createTSmat, delimitTrial
+from XSENSORFunctions import readXSENSORFile, createTSmat, delimitTrial, padsFromTS, exportPressureMaps
 
 save_on = 0
 data_check = 1
+
+# Sport: picks the pressure map colour scales. Ski, Snowboard, Nordic and
+# Cycling have their own; any other sport uses the footwear scales
+sport = 'Cycling'
 
 # Read in files
 # only read .csv files for this work
@@ -39,48 +42,6 @@ plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
 ###############################################################################
 # Function List   
-def plotAvgStaticPressure(plantarMat, inputDC, FilePath, StaticPostion):
-    """
-    Plot the average static plantar and dorsal pressure
-    Function dependencies: need to use createTSmat for the appropriate array
-    shape for the plantar and dorsal pressure
-
-    Parameters
-    ----------
-    plantarMat : numpy array
-        DESCRIPTION.
-    inputDC : dataclass
-        Created from the function "createTSmat"
-    FilePath : str
-        file path string
-
-    Returns
-    -------
-    fig : matplotlib figure
-        Figure showing average dorsal and plantar pressure during the static trial
-
-    """
-    
-    avgPlantar = np.mean(plantarMat, axis = 0)
-    avgDorsal = np.mean(inputDC.dorsalMat, axis = 0)
-    
-    fig, (ax1, ax2) = plt.subplots(1,2)
-    ax1 = sns.heatmap(avgDorsal, ax = ax1, cmap="mako", vmin = 0, vmax = np.max(avgDorsal) * 2)
-    ax1.set(xticklabels=[])
-    ax1.set_title('Dorsal Pressure') 
-    ax2 = sns.heatmap(avgPlantar, ax = ax2, cmap="mako", vmin = 0, vmax = np.max(avgPlantar) * 2)
-    ax2.set(xticklabels=[])
-    ax2.set_title('Plantar Pressure') 
-    plt.suptitle(inputDC.config)
-    plt.tight_layout() 
-    
-    saveFolder= FilePath + '2DPlots'
-    
-    if os.path.exists(saveFolder) == False:
-        os.mkdir(saveFolder)
-        
-    plt.savefig(saveFolder + '/' + inputDC.subject + inputDC.config + StaticPostion + '.png')
-    return fig
 ###############################################################################
     
 
@@ -141,10 +102,11 @@ for entry in entries:
     
     answer = True
     if data_check == 1:
-        if len(tmpDat.LplantarMat) != 0:
-            plotAvgStaticPressure(tmpDat.LplantarMat,tmpDat, fPath, tmpMove)
-        if len(tmpDat.RplantarMat) != 0:
-            plotAvgStaticPressure(tmpDat.RplantarMat,tmpDat, fPath, tmpMove)
+        # Presentation pressure maps of every pad: shared colour scales,
+        # time-averaged
+        pads = padsFromTS(tmpDat)
+        mapName = tmpDat.subject +' '+ tmpDat.config +' '+ tmpMove
+        exportPressureMaps(pads, sport, 'static', fPath + '2DPlots', tmpDat.subject + tmpDat.config + tmpMove + '.png', mapName)
 
         answer = messagebox.askyesno("Question","Is data clean?") # If entire rows of sensels are blank, its not clean!
     

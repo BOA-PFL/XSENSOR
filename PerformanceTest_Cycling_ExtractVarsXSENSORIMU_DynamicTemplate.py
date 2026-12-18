@@ -9,11 +9,10 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import os
-import seaborn as sns
 from tkinter import messagebox
 import scipy
 import scipy.signal as sig
-from XSENSORFunctions import readXSENSORFile, createTSmat 
+from XSENSORFunctions import readXSENSORFile, createTSmat, padsFromTS, exportPressureMaps
 
 
 ### set plot font size ###
@@ -31,6 +30,10 @@ plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
 save_on = 0
 data_check = 0
+
+# Sport: picks the pressure map colour scales. Ski, Snowboard, Nordic and
+# Cycling have their own; any other sport uses the footwear scales
+sport = 'Cycling'
 
 # Read in files
 # only read .csv files for this work
@@ -249,79 +252,6 @@ def intp_strokes(var,TDC):
         
     return intp_var
    
-def plotAvgCyclePressure(plantarMat, inputDC, FilePath, fTDC, fBDC):
-    """
-    Plot the average pressure across all detections at top dead center (TDC)
-    and bottom dead center (BDC). 
-    Function dependencies: need to use createTSmat for the appropriate array
-    shape for the plantar and dorsal pressure
-
-    Parameters
-    ----------
-    plantarMat : numpy array
-        DESCRIPTION.
-    inputDC : dataclass
-        Created from the function "createTSmat"
-    FilePath : str
-        file path string
-    fTDC : numpy array
-        Top dead center detection
-    fBDC : numpy array
-        Bottom dead center detection
-
-    Returns
-    -------
-    fig : matplotlib figure
-        Figure showing average dorsal and plantar pressure at TDC and BDC
-
-    """  
-    # Define a blank arrays for down & upstrokes
-    downPlantar = np.zeros([len(fTDC), 31, 9])
-    upPlantar = np.zeros([len(fTDC), 31, 9])
-    
-    downDorsal = np.zeros([len(fTDC), 18, 10])
-    upDorsal = np.zeros([len(fTDC), 18, 10])
-    
-    # Compute the average downstroke and upstroke pressure for plotting
-    for ii in range(len(fTDC)-1):
-        downPlantar[ii,:,:] = np.mean(plantarMat[fTDC[ii]:fBDC[ii],:,:],axis=0)
-        upPlantar[ii,:,:] = np.mean(plantarMat[fBDC[ii]:fTDC[ii+1],:,:],axis=0)
-        downDorsal[ii,:,:] = np.mean(inputDC.dorsalMat[fTDC[ii]:fBDC[ii],:,:],axis = 0)
-        upDorsal[ii,:,:] = np.mean(inputDC.dorsalMat[fBDC[ii]:fTDC[ii+1],:,:],axis = 0)
-        
-    downPlantarAvg = np.mean(downPlantar, axis = 0)
-    upPlantarAvg = np.mean(upPlantar, axis = 0)
-    downDorsalAvg = np.mean(downDorsal, axis = 0)
-    upDorsalAvg = np.mean(upDorsal, axis = 0)
-    
-    fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2,2)
-    ax1 = sns.heatmap(downDorsalAvg, ax = ax1, cmap="mako", vmin = 0, vmax = np.max(downDorsalAvg))
-    ax1.set_title('Dorsal Pressure') 
-    ax1.set_ylabel('Average Down Stroke')
-    
-    
-    ax2 = sns.heatmap(downPlantarAvg, ax = ax2, cmap="mako", vmin = 0, vmax = np.max(downPlantarAvg))
-    ax2.set_title('Plantar Pressure') 
-    
-    ax3 = sns.heatmap(upDorsalAvg, ax = ax3, cmap = 'mako', vmin = 0, vmax = np.max(upDorsalAvg))
-    ax3.set_ylabel('Average Up Stroke')
-    
-    ax4 = sns.heatmap(upPlantarAvg, ax = ax4, cmap = 'mako', vmin = 0, vmax = np.max(downPlantarAvg)) # Max from the downstroke to see the differences between up and down
-    
-    fig.set_size_inches(5, 8)
-    
-    plt.suptitle(inputDC.subject +' '+ inputDC. movement +' '+ inputDC.config)
-    plt.tight_layout()
-    plt.margins(0.1)
-    
-    saveFolder= FilePath + '2DPlots'
-    
-    if os.path.exists(saveFolder) == False:
-        os.mkdir(saveFolder)
-        
-    plt.savefig(saveFolder + '/' + inputDC.subject +' '+ inputDC.movement +' '+ inputDC.config + '.png')
-    return fig  
-
 #############################################################################################################################################################
 
 
@@ -362,11 +292,12 @@ for fName in entries:
 
     answer = True # if data check is off. 
     if data_check == 1:
-        # Create the heat plot of the plantar/dorsal pressure
-        if len(tmpDat.RplantarMat) != 0:
-            plotAvgCyclePressure(tmpDat.RplantarMat, tmpDat, fPath, RTDC, RBDC)
-        elif len(tmpDat.LplantarMat) != 0:
-            plotAvgCyclePressure(tmpDat.LplantarMat, tmpDat, fPath, LTDC, LBDC)
+        # Presentation pressure maps of every pad: shared colour scales, every
+        # pad over the plantar top 10% load frames, then over the dorsal ones
+        # (downstroke and upstroke load the pads at different times)
+        pads = padsFromTS(tmpDat)
+        mapName = tmpDat.subject +' '+ tmpDat.movement +' '+ tmpDat.config
+        exportPressureMaps(pads, sport, 'dynamic', fPath + '2DPlots', mapName + '.png', mapName)
         
         # Create the debugging plot for time continuous estimated force
         plt.figure()
